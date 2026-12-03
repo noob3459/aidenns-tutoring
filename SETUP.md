@@ -170,6 +170,8 @@ npx oxlint src api      # lint check
 
 ## Tutoring Q&A
 
-Set `NVIDIA_API_KEY` as a server-side environment variable in Vercel, then redeploy. For local API testing, set it in an ignored `.env.local` and run the site with `vercel dev`. The static build supports the suggested questions, but typed questions require the `/api/site-chat` server route. Avoid adding a `VITE_` prefix, which would expose the value to browsers.
+Set `NVIDIA_API_KEY` as a server-side environment variable in Vercel, then redeploy. For local API testing, set it in an ignored `.env.local` and run the site with `vercel dev`. Known typed questions and suggested questions also work from approved presets when the NVIDIA API is unavailable. NVIDIA adds broader topic matching and contextual follow-ups through `/api/site-chat`. Avoid adding a `VITE_` prefix, which would expose the value to browsers.
 
 NVIDIA classifies typed questions into a fixed list of site topics. The browser displays the corresponding site answer and link. The widget sends a question only when an adult chooses Ask. Suggested questions are answered locally.
+
+If typed chat only matches common presets in production, check the Vercel function logs for `/api/site-chat`. An NVIDIA 401 or 403 points to authentication or model access, and 429 points to a rate limit. The route logs status codes without logging keys or chat questions.
