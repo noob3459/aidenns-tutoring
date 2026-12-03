@@ -540,76 +540,82 @@
     border-radius: inherit;
   }
 
-  .math-figure {
-    @apply overflow-hidden rounded-2xl border border-primary-dark bg-deep text-white;
-    background-image: linear-gradient(theme('colors.primary-dark'), transparent);
+  .math-demo {
+    @apply h-44 overflow-hidden rounded-3xl border border-divider bg-surface px-3 py-3 text-ink sm:px-4 sm:py-4;
+    background-image: radial-gradient(theme('colors.divider') .7px, transparent .7px);
+    background-size: 12px 12px;
   }
 
-  .math-figure__controls {
-    @apply relative z-10 flex flex-wrap gap-1 border-b border-white/15 px-2 py-1.5;
-    pointer-events: none;
+  .math-demo__header {
+    @apply flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-widest text-primary-dark;
   }
 
-  .math-figure__controls button {
-    @apply min-h-11 rounded-lg px-2 font-display text-[.72rem] font-semibold text-white/85 hover:bg-white/10;
-    pointer-events: auto;
+  .math-demo__progress { @apply flex gap-1; }
+  .math-demo__progress i { @apply h-1 w-3 rounded-full bg-divider; }
+  .math-demo__progress i[data-current="true"] { @apply bg-primary; }
+
+  .math-demo__scene { @apply mt-2 grid gap-1.5; }
+  .math-demo__title { @apply font-display text-base font-bold leading-tight; }
+  .math-demo__caption { @apply text-[.72rem] leading-snug text-muted; }
+
+  .math-demo__equation, .math-demo__fraction {
+    @apply flex h-12 items-center gap-1.5 sm:gap-2;
   }
 
-  .math-figure__controls button[aria-pressed="true"] { @apply bg-accent text-deep; }
-  .math-figure__controls .math-figure__play { @apply ml-auto grid min-w-11 place-items-center; }
-
-  .math-figure__scene { @apply grid min-h-40 content-start gap-3 px-3 py-4 sm:px-5; }
-  .math-figure__topic { @apply font-serif text-[clamp(1.35rem,4vw,1.85rem)] font-semibold leading-none; }
-  .math-figure__example { @apply text-xs leading-relaxed text-white/80; }
-
-  .math-figure__steps,
-  .math-figure__fractions {
-    @apply flex min-h-14 items-center gap-1 sm:gap-2;
+  .math-demo__equation strong {
+    @apply flex h-9 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-lg border border-divider bg-background px-1 font-display text-[clamp(.8rem,3vw,1.1rem)] text-primary-dark;
   }
 
-  .math-figure__steps > div {
-    @apply grid min-w-0 flex-1 gap-0.5 rounded-lg border border-white/20 bg-white/5 p-1.5 text-center sm:p-2;
-  }
+  .math-demo__equation strong:last-child { @apply border-primary bg-primary text-white; }
+  .math-demo__equation svg { @apply shrink-0 text-primary; }
 
-  .math-figure__steps > div:last-child { @apply border-accent/50 bg-accent/15 text-accent; }
-  .math-figure__steps span { @apply text-[.65rem] text-white/80; }
-  .math-figure__steps strong { @apply whitespace-nowrap font-display text-[clamp(.78rem,2.6vw,1.125rem)]; }
-  .math-figure__steps svg { @apply shrink-0 text-accent; }
-
-  .math-figure__fraction-bar { @apply grid h-9 flex-1 grid-cols-4 gap-1; }
-  .math-figure__fraction-bar i { @apply rounded border border-accent/60 bg-accent; }
-  .math-figure__fraction-bar i:last-child { @apply bg-white/5; }
-  .math-figure__fractions strong { @apply ml-2 font-serif text-4xl leading-none text-accent; }
-
-  .math-figure__number-line {
-    @apply relative grid min-h-14 grid-cols-7 items-end text-center font-mono text-xs;
-  }
-
-  .math-figure__number-line > span:not(:first-child) {
-    @apply relative border-t border-white/40 pt-1.5;
-  }
-
-  .math-figure__number-line > span:not(:first-child)::before {
+  .math-demo__fraction-bar { @apply grid h-8 flex-1 grid-cols-4 gap-1; }
+  .math-demo__fraction-bar i { @apply relative overflow-hidden rounded-md border border-divider bg-background; }
+  .math-demo__fraction-bar i:not(:last-child)::after {
     content: "";
-    @apply absolute left-1/2 top-0 h-1.5 w-px bg-white/60;
+    @apply absolute inset-0 origin-left bg-primary;
+  }
+  .math-demo__fraction strong { @apply ml-2 font-serif text-[2rem] leading-none text-primary-dark; }
+
+  .math-demo__line {
+    @apply relative grid h-12 grid-cols-7 items-end text-center font-mono text-[.68rem] text-primary-dark;
   }
 
-  .math-figure__number-line .math-figure__number-target { @apply font-bold text-accent; }
-  .math-figure__number-move { @apply absolute bottom-7 left-[21.43%] w-[42.86%] border-b border-accent text-[.65rem] text-accent; }
+  .math-demo__tick {
+    @apply relative border-t border-primary/40 pt-1.5;
+  }
+
+  .math-demo__tick::before {
+    content: "";
+    @apply absolute left-1/2 top-0 h-1 w-px bg-primary/60;
+  }
+
+  .math-demo__tick:nth-child(3) { @apply font-bold text-primary; }
+  .math-demo__travel { @apply absolute bottom-7 left-[21.43%] w-[42.86%] origin-right border-b border-accent-dark text-[.65rem] font-bold text-primary-dark; }
 
   @media (prefers-reduced-motion: no-preference) {
-    .math-figure__scene { animation: math-topic-in 360ms ease-out both; }
-    .math-figure__steps > div, .math-figure__fraction-bar i, .math-figure__number-move {
-      animation: math-topic-in 420ms 80ms ease-out both;
-    }
-    .math-figure__steps > div:last-child { animation-delay: 200ms; }
-    @keyframes math-topic-in {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: none; }
-    }
+    .math-demo__scene { animation: math-demo-enter 280ms ease-out both; }
+    .math-demo__equation strong { animation: math-demo-enter 300ms 120ms ease-out both; }
+    .math-demo__equation strong:nth-of-type(2) { animation-delay: 250ms; }
+    .math-demo__equation strong:nth-of-type(3) { animation-delay: 380ms; }
+    .math-demo__fraction-bar i::after { animation: math-demo-fill 260ms 100ms ease-out both; }
+    .math-demo__fraction-bar i:nth-child(2)::after { animation-delay: 210ms; }
+    .math-demo__fraction-bar i:nth-child(3)::after { animation-delay: 320ms; }
+    .math-demo__travel { animation: math-demo-travel 460ms 100ms ease-out both; }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .math-figure__controls .math-figure__play { display: none; }
+  @keyframes math-demo-enter {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes math-demo-fill {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  @keyframes math-demo-travel {
+    from { opacity: 0; clip-path: inset(0 0 0 100%); }
+    to { opacity: 1; clip-path: inset(0); }
   }
 }

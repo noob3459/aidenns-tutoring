@@ -1,87 +1,81 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Pause, Play } from 'lucide-react'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { ArrowRight } from 'lucide-react'
 
 const TOPICS = [
-  { label: 'Word problems', title: 'Multi-step word problems', example: '3 boxes of 8 pencils, then give away 5.' },
-  { label: 'Fractions', title: 'Fractions & ratios', example: 'Three of four equal parts are shaded.' },
-  { label: 'Negatives', title: 'Negative numbers', example: 'Start at zero and move 3 steps left to −3.' },
+  { title: 'Word problems', example: 'Three boxes of eight pencils, minus five.' },
+  { title: 'Fractions & ratios', example: 'Three of four equal parts are shaded.' },
+  { title: 'Negative numbers', example: 'Start at zero and move three steps left.' },
 ]
 
 function TopicArtwork({ index }) {
   if (index === 0) {
     return (
-      <div className="math-figure__steps" aria-hidden="true">
-        <div><span>Group</span><strong>3 × 8</strong></div>
-        <ArrowRight size={16} />
-        <div><span>Subtract</span><strong>24 − 5</strong></div>
-        <ArrowRight size={16} />
-        <div><span>Left</span><strong>19</strong></div>
+      <div className="math-demo__equation" aria-label="Three times eight, minus five, equals nineteen">
+        <strong>3 × 8</strong>
+        <ArrowRight aria-hidden="true" size={14} />
+        <strong>24 − 5</strong>
+        <ArrowRight aria-hidden="true" size={14} />
+        <strong>19</strong>
       </div>
     )
   }
   if (index === 1) {
     return (
-      <div className="math-figure__fractions" aria-hidden="true">
-        <div className="math-figure__fraction-bar"><i /><i /><i /><i /></div>
+      <div className="math-demo__fraction">
+        <div className="math-demo__fraction-bar" aria-hidden="true"><i /><i /><i /><i /></div>
         <strong>¾</strong>
       </div>
     )
   }
   return (
-    <div className="math-figure__number-line" aria-hidden="true">
-      <span className="math-figure__number-move">← 3 steps</span>
+    <div className="math-demo__line" aria-label="A number line from minus four to two, with minus three highlighted">
+      <span className="math-demo__travel" aria-hidden="true">← 3 steps</span>
       {['−4', '−3', '−2', '−1', '0', '1', '2'].map((tick) => (
-        <span key={tick} className={tick === '−3' ? 'math-figure__number-target' : undefined}>{tick}</span>
+        <span className="math-demo__tick" key={tick} aria-hidden="true">{tick}</span>
       ))}
     </div>
   )
 }
 
 export default function GradeShuffler() {
-  const figure = useRef(null)
+  const demo = useRef(null)
   const [index, setIndex] = useState(0)
-  const [playing, setPlaying] = useState(true)
-  const [visible, setVisible] = useState(false)
   const topic = TOPICS[index]
 
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting))
-    observer.observe(figure.current)
-    return () => observer.disconnect()
+    const motion = gsap.matchMedia()
+    motion.add('(prefers-reduced-motion: no-preference)', () => {
+      function sync({ progress }) {
+        setIndex(Math.min(TOPICS.length - 1, Math.floor(progress * TOPICS.length)))
+      }
+
+      ScrollTrigger.create({
+        trigger: demo.current,
+        start: 'top 88%',
+        end: 'bottom 34%',
+        onUpdate: sync,
+        onRefresh: sync,
+      })
+
+      return () => setIndex(0)
+    }, demo)
+    return () => motion.revert()
   }, [])
 
-  useEffect(() => {
-    if (!playing || !visible) return
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let timer
-    function sync() {
-      clearInterval(timer)
-      if (!motion.matches) timer = setInterval(() => setIndex((current) => (current + 1) % TOPICS.length), 4400)
-    }
-    sync()
-    motion.addEventListener('change', sync)
-    return () => {
-      clearInterval(timer)
-      motion.removeEventListener('change', sync)
-    }
-  }, [playing, visible])
-
   return (
-    <div ref={figure} className="math-figure">
-      <div className="math-figure__controls" aria-label="Math topics">
-        {TOPICS.map(({ label }, next) => (
-          <button key={label} type="button" aria-pressed={index === next} onClick={() => { setPlaying(false); setIndex(next) }}>
-            {label}
-          </button>
-        ))}
-        <button type="button" className="math-figure__play" aria-label={playing ? 'Pause math topics' : 'Play math topics'} onClick={() => setPlaying(!playing)}>
-          {playing ? <Pause aria-hidden="true" size={16} /> : <Play aria-hidden="true" size={16} />}
-        </button>
+    <div ref={demo} className="math-demo">
+      <div className="math-demo__header">
+        <span>Practice board</span>
+        <div className="math-demo__progress" aria-hidden="true">
+          {TOPICS.map(({ title }, step) => <i key={title} data-current={step === index} />)}
+        </div>
       </div>
-      <div key={topic.label} className="math-figure__scene" aria-live={playing ? 'off' : 'polite'}>
-        <p className="math-figure__topic">{topic.title}</p>
+      <div className="math-demo__scene" key={topic.title}>
+        <p className="math-demo__title">{topic.title}</p>
         <TopicArtwork index={index} />
-        <p className="math-figure__example">{topic.example}</p>
+        <p className="math-demo__caption">{topic.example}</p>
       </div>
     </div>
   )
