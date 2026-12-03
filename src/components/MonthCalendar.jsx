@@ -32,29 +32,31 @@ export default function MonthCalendar({
   const canGoBack = !minMonth || month > minMonth
   const canGoForward = !maxMonth || month < maxMonth
 
-  const focusCell = (index) => {
-    const cell = cells[index]
-    if (cell && cellRefs.current[cell]) cellRefs.current[cell].focus()
-  }
-
-  const onKeyDown = (e, index) => {
-    const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
-    if (moves[e.key] !== undefined) {
-      e.preventDefault()
-      let next = index + moves[e.key]
-      next = Math.max(0, Math.min(cells.length - 1, next))
-      focusCell(next)
-    }
-  }
-
   const statusFor = (dateISO) => {
     if (dateISO < today) return 'past'
-    if (dateISO === selectedDate) return 'selected'
-    return dayStatus[dateISO] || 'closed'
+    const status = dayStatus[dateISO] || 'closed'
+    if (dateISO === selectedDate && (allowSelectAnyStatus || status === 'available')) return 'selected'
+    return status
   }
 
   const isInteractive = (dateISO, status) =>
-    dateISO >= today && (allowSelectAnyStatus ? status !== 'past' : status === 'available' || status === 'selected')
+    !loading && dateISO >= today && (allowSelectAnyStatus || status === 'available' || status === 'selected')
+
+  const canFocus = (dateISO) => dateISO && isInteractive(dateISO, statusFor(dateISO))
+  const entryDate = [selectedDate, today].find((dateISO) => cells.includes(dateISO) && canFocus(dateISO)) || cells.find(canFocus)
+
+  const onKeyDown = (event, index) => {
+    const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
+    const move = moves[event.key]
+    if (move === undefined) return
+    event.preventDefault()
+    for (let next = index + move; next >= 0 && next < cells.length; next += move) {
+      if (canFocus(cells[next])) {
+        cellRefs.current[cells[next]]?.focus()
+        return
+      }
+    }
+  }
 
   const cellClasses = (status, isToday, interactive) => {
     const base = 'relative flex h-10 w-full max-w-11 sm:h-11 items-center justify-center rounded-xl text-sm font-medium transition-all duration-200'
@@ -127,7 +129,7 @@ export default function MonthCalendar({
                     <button
                       type="button"
                       ref={(el) => { if (el) cellRefs.current[dateISO] = el }}
-                      tabIndex={dateISO === (selectedDate || today) ? 0 : -1}
+                      tabIndex={dateISO === entryDate ? 0 : -1}
                       onKeyDown={(e) => onKeyDown(e, index)}
                       disabled={!interactive}
                       aria-disabled={!interactive}

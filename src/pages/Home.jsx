@@ -13,6 +13,7 @@ import GradeShuffler from '../components/GradeShuffler.jsx'
 import MathRain from '../components/MathRain.jsx'
 import SchedulerDemo from '../components/SchedulerDemo.jsx'
 import ScrollArtwork from '../components/ScrollArtwork.jsx'
+import NextAvailability from '../components/NextAvailability.jsx'
 import DonateBanner from '../components/DonateBanner.jsx'
 
 const FEATURE_DEMOS = [
@@ -66,6 +67,7 @@ function Hero() {
               {config.contact.phone}
             </a>
           </div>
+          <NextAvailability />
           <CustomBlocks sectionId="home.hero" className="space-y-2 mt-6 text-ink" />
         </div>
 

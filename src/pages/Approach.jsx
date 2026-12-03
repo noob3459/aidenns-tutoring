@@ -186,6 +186,47 @@ function TrustSignals() {
   )
 }
 
+function WorkedExample() {
+  return (
+    <section aria-labelledby="worked-example-title" className="px-6 py-12 sm:px-10 sm:py-20">
+      <div className="mx-auto grid max-w-6xl gap-8 rounded-3xl border border-divider bg-surface p-5 sm:p-10 lg:grid-cols-2 lg:gap-12">
+        <div>
+          <h2 id="worked-example-title" className="font-serif text-4xl font-semibold leading-tight text-ink sm:text-5xl">
+            Why can’t we add the bottom numbers?
+          </h2>
+          <p className="mt-3 max-w-prose leading-relaxed text-muted">
+            A student tries ½ + ¼ and gets 2⁄6. Aidenn might draw two bars to show that halves and quarters are different-sized pieces. Then we rename ½ as 2⁄4 so every piece we count is the same size.
+          </p>
+          <details className="mt-5 rounded-xl border border-divider bg-background px-4 py-2">
+            <summary className="min-h-9 cursor-pointer py-2 font-display text-sm font-bold text-primary">
+              Try it yourself. What’s ⅓ + ⅙?
+            </summary>
+            <p className="pb-2 text-sm leading-relaxed text-muted">
+              Rename ⅓ as 2⁄6. Then 2⁄6 + 1⁄6 = 3⁄6, which simplifies to ½.
+            </p>
+          </details>
+        </div>
+        <div className="self-center space-y-4 rounded-2xl bg-deep p-4 text-white sm:p-6">
+          {[
+            { label: '½ is the same as 2⁄4', filled: 2 },
+            { label: 'Add one more quarter', filled: 1 },
+            { label: 'That gives us ¾', filled: 3 },
+          ].map(({ label, filled }) => (
+            <div key={label}>
+              <p className="mb-1.5 font-display text-sm font-semibold">{label}</p>
+              <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
+                {Array.from({ length: 4 }, (_, index) => (
+                  <span key={index} className={`h-6 rounded border ${index < filled ? 'border-accent bg-accent' : 'border-white/30 bg-white/10'}`} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export default function Approach() {
   const { config } = useSiteConfig()
   const p = config.pages.approach
@@ -193,6 +234,7 @@ export default function Approach() {
     <>
       <PageHeader eyebrow={p.eyebrow} heading1={p.heading1} heading2={p.heading2} sub={p.sub} idPrefix="pages.approach" />
       <Protocol />
+      <WorkedExample />
       <TrustSignals />
     </>
   )

@@ -1,4 +1,5 @@
 const PACIFIC_TZ = 'America/Los_Angeles'
+export const PACIFIC_TIME_LABEL = 'Pacific Time'
 
 // 'YYYY-MM-DD' for "today" in America/Los_Angeles, regardless of the
 // visitor's own device timezone. Mirrors api/_lib/timezone.js — the
@@ -14,7 +15,7 @@ export function getPacificCurrentMonth() {
 }
 
 export function isValidDateISO(v) {
-  return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))
+  return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v
 }
 
 export function addMonths(monthISO, n) {

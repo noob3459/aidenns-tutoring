@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Phone, Mail, MapPin, ShieldCheck, Gift, Video, Calendar,
   ChevronLeft, ChevronRight, CheckCircle2, AlertCircle, Loader2,
 } from 'lucide-react'
 import { useSiteConfig } from '../context/SiteConfigContext.jsx'
-import { getPacificCurrentMonth, formatDayLabel } from '../lib/timezone.js'
+import { getPacificCurrentMonth, formatDayLabel, PACIFIC_TIME_LABEL } from '../lib/timezone.js'
 import { gradeRange, fillGradeTemplate } from '../lib/grades.js'
 import MonthCalendar from './MonthCalendar.jsx'
 import Field from './Field.jsx'
@@ -13,7 +13,10 @@ import Editable from './editor/Editable.jsx'
 
 const FORMAT_ICONS = { Online: Video, 'In-Person': MapPin }
 
-export default function BookingWizard() {
+const STANDARD_STEPS = [1, 2, 3, 4]
+const CALENDAR_STEPS = [3, 1, 2, 4]
+
+export default function BookingWizard({ calendarFirst = false, initialDate = '' }) {
   const { config } = useSiteConfig()
   const { contact } = config
   const bookingSteps = config.booking.steps
@@ -21,48 +24,94 @@ export default function BookingWizard() {
   const GRADES = gradeRange(b.minGrade, b.maxGrade)
   const g = (text) => fillGradeTemplate(text, b.minGrade, b.maxGrade)
 
-  const [step, setStep] = useState(1)
+  const order = calendarFirst ? CALENDAR_STEPS : STANDARD_STEPS
+  const [step, setStep] = useState(order[0])
+  const position = order.indexOf(step)
+  const wizardRef = useRef(null)
+  const previousView = useRef(calendarFirst ? null : order[0])
   const [status, setStatus] = useState('idle') // 'idle' | 'sending' | 'sent' | 'error'
   const [errorKind, setErrorKind] = useState(null) // 'conflict' | 'generic' | 'network' | 'unexpected' | null
   const [serverErrorMessage, setServerErrorMessage] = useState('')
   const [form, setForm] = useState({
-    grade: '', format: '', dateISO: '', dayLabel: '', slotId: '', timeLabel: '',
+    grade: '', format: '', dateISO: initialDate, dayLabel: initialDate ? formatDayLabel(initialDate) : '', slotId: '', timeLabel: '',
     parentName: '', studentName: '', adultConfirmed: false, email: '', phone: '', notes: '',
     website: '', // honeypot — must stay empty
   })
 
-  const [month, setMonth] = useState(getPacificCurrentMonth())
+  const [month, setMonth] = useState(() => initialDate.slice(0, 7) || getPacificCurrentMonth())
   const [bounds, setBounds] = useState({ today: '', minMonth: '', maxMonth: '' })
   const [dayStatus, setDayStatus] = useState({})
   const [monthLoading, setMonthLoading] = useState(false)
   const [slots, setSlots] = useState([])
-  const [slotsLoading, setSlotsLoading] = useState(false)
+  const [slotsLoading, setSlotsLoading] = useState(Boolean(initialDate))
+  const [slotsError, setSlotsError] = useState(false)
+  const [calendarError, setCalendarError] = useState(false)
+  const [refresh, setRefresh] = useState(0)
+  const date = form.dateISO
+  const view = status === 'sent' ? 'sent' : step
 
   const errorMessage = serverErrorMessage || b.errors[errorKind] || ''
 
   useEffect(() => {
-    let cancelled = false
+    if (previousView.current === view) return
+    previousView.current = view
+    const heading = wizardRef.current?.querySelector('h3')
+    if (!heading) return
+    heading.focus({ preventScroll: true })
+    const top = wizardRef.current.getBoundingClientRect().top
+    if (top < 88 || top > window.innerHeight * 0.45) {
+      window.scrollTo({ top: Math.max(0, window.scrollY + top - 88), behavior: 'instant' })
+    }
+  }, [view])
+
+  useEffect(() => {
+    const controller = new AbortController()
     setMonthLoading(true)
-    fetch(`/api/availability?month=${month}`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (cancelled) return
+    setCalendarError(false)
+    fetch(`/api/availability?month=${month}`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Calendar unavailable')
+        const data = await response.json()
+        if (controller.signal.aborted) return
         setBounds({ today: data.today, minMonth: data.minMonth, maxMonth: data.maxMonth })
         setDayStatus(data.days || {})
+        if (data.month && data.month !== month) setMonth(data.month)
+        setForm((previous) => {
+          if (!previous.dateISO || (previous.dateISO >= data.today && previous.dateISO.slice(0, 7) <= data.maxMonth)) return previous
+          return { ...previous, dateISO: '', dayLabel: '', slotId: '', timeLabel: '' }
+        })
       })
-      .catch(() => {})
-      .finally(() => { if (!cancelled) setMonthLoading(false) })
-    return () => { cancelled = true }
-  }, [month])
+      .catch(() => { if (!controller.signal.aborted) setCalendarError(true) })
+      .finally(() => { if (!controller.signal.aborted) setMonthLoading(false) })
+    return () => controller.abort()
+  }, [month, refresh])
+
+  useEffect(() => {
+    if (!date) return
+    const controller = new AbortController()
+    setSlots([])
+    setSlotsLoading(true)
+    setSlotsError(false)
+    fetch(`/api/availability?date=${date}`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Times unavailable')
+        const data = await response.json()
+        if (!controller.signal.aborted) setSlots(data.slots || [])
+      })
+      .catch(() => { if (!controller.signal.aborted) setSlotsError(true) })
+      .finally(() => { if (!controller.signal.aborted) setSlotsLoading(false) })
+    return () => controller.abort()
+  }, [date, refresh])
 
   const selectDate = (dateISO) => {
-    setForm((prev) => ({ ...prev, dateISO, dayLabel: formatDayLabel(dateISO), slotId: '', timeLabel: '' }))
+    if (dateISO === date) return
     setSlotsLoading(true)
-    fetch(`/api/availability?date=${dateISO}`)
-      .then((r) => r.json())
-      .then((data) => setSlots(data.slots || []))
-      .catch(() => setSlots([]))
-      .finally(() => setSlotsLoading(false))
+    setForm((prev) => ({ ...prev, dateISO, dayLabel: formatDayLabel(dateISO), slotId: '', timeLabel: '' }))
+  }
+
+  function changeStep(next) {
+    setStatus('idle')
+    setStep(next)
   }
 
   const update = (key, value) => setForm((prev) => ({ ...prev, [key]: value }))
@@ -70,11 +119,11 @@ export default function BookingWizard() {
   const canNext =
     (step === 1 && form.grade) ||
     (step === 2 && form.format) ||
-    (step === 3 && form.dateISO && form.slotId)
+    (step === 3 && !slotsLoading && slots.some((slot) => slot.id === form.slotId))
 
   const onSubmit = async (e) => {
     e.preventDefault()
-    if (step !== 4 || !form.adultConfirmed || status === 'sending') return
+    if (step !== 4 || !form.adultConfirmed || !form.grade || !form.format || !form.slotId || status === 'sending') return
     setStatus('sending')
     setErrorKind(null)
     setServerErrorMessage('')
@@ -107,12 +156,13 @@ export default function BookingWizard() {
       if (!res.ok || !result.ok) {
         if (result.conflict) {
           setErrorKind('conflict')
-          setServerErrorMessage('')
+          setServerErrorMessage(result.error || '')
           setStatus('error')
           setStep(3)
-          selectDate(form.dateISO) // refresh the slot list so the taken one disappears
-          update('slotId', '')
-          update('timeLabel', '')
+          setMonth(form.dateISO.slice(0, 7))
+          setSlotsLoading(true)
+          setForm((prev) => ({ ...prev, slotId: '', timeLabel: '' }))
+          setRefresh((current) => current + 1)
           return
         }
         if (result.unexpected) {
@@ -135,7 +185,7 @@ export default function BookingWizard() {
     }
   }
 
-  const stepIndicator = b.stepIndicatorLabels.map((s, i) => ({ n: i + 1, label: s.label }))
+  const stepIndicator = order.map((n) => ({ n, label: b.stepIndicatorLabels[n - 1]?.label }))
 
   return (
     <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-12">
@@ -192,17 +242,17 @@ export default function BookingWizard() {
 
       {/* Right wizard card */}
       <div className="lg:col-span-7">
-        <div className="bg-white border border-divider rounded-5xl p-6 sm:p-10 shadow-xl shadow-primary/5">
+        <div ref={wizardRef} className="bg-white border border-divider rounded-5xl p-4 sm:p-10 shadow-xl shadow-primary/5">
           {status === 'sent' ? (
             <div className="flex flex-col items-center text-center py-10">
               <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50">
                 <CheckCircle2 className="h-8 w-8 text-emerald-500" strokeWidth={2} />
               </span>
-              <Editable id="booking.confirmation.heading" as="h3" contentPath="booking.confirmation.heading" label="Confirmation Heading" className="font-display font-bold text-2xl sm:text-3xl text-ink mt-6">
+              <Editable id="booking.confirmation.heading" as="h3" tabIndex={-1} contentPath="booking.confirmation.heading" label="Confirmation Heading" className="font-display font-bold text-2xl sm:text-3xl text-ink mt-6">
                 {b.confirmation.heading}
               </Editable>
               <p className="text-muted mt-3 max-w-sm leading-relaxed">
-                Grade {form.grade} &middot; {form.format} &middot; {form.dayLabel}, {form.timeLabel}.{' '}
+                Grade {form.grade} &middot; {form.format} &middot; {form.dayLabel}, {form.timeLabel} {PACIFIC_TIME_LABEL}.{' '}
                 <Editable id="booking.confirmation.receiptPrefix" as="span" contentPath="booking.confirmation.receiptPrefix" label="Confirmation Receipt Prefix">
                   {b.confirmation.receiptPrefix}
                 </Editable>{' '}
@@ -236,21 +286,21 @@ export default function BookingWizard() {
             <>
               <div className="flex items-center mb-10">
                 {stepIndicator.map((s, i) => (
-                  <div key={s.n} className="flex items-center flex-1 last:flex-none">
+                  <div key={s.n} aria-current={step === s.n ? "step" : undefined} className="flex items-center flex-1 last:flex-none">
                     <div className="flex flex-col items-center gap-1.5">
                       <span
                         className={`flex h-8 w-8 items-center justify-center rounded-full font-mono text-xs font-semibold transition-colors ${
-                          step >= s.n ? 'bg-primary text-white' : 'bg-divider/60 text-muted'
+                          position >= i ? 'bg-primary text-white' : 'bg-divider/60 text-muted'
                         }`}
                       >
-                        {step > s.n ? <CheckCircle2 className="h-4 w-4" /> : s.n}
+                        {position > i ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
                       </span>
-                      <Editable id={`booking.stepIndicatorLabels.${i}.label`} as="span" contentPath={`booking.stepIndicatorLabels.${i}.label`} label={`Step Indicator ${i + 1} Label`} className="font-mono text-[9px] uppercase tracking-widest text-muted hidden sm:block">
+                      <Editable id={`booking.stepIndicatorLabels.${s.n - 1}.label`} as="span" contentPath={`booking.stepIndicatorLabels.${s.n - 1}.label`} label={`Step Indicator ${i + 1} Label`} className="font-mono text-[9px] uppercase tracking-widest text-muted hidden sm:block">
                         {s.label}
                       </Editable>
                     </div>
                     {i < stepIndicator.length - 1 && (
-                      <span className={`h-px flex-1 mx-2 transition-colors ${step > s.n ? 'bg-primary' : 'bg-divider'}`} />
+                      <span className={`h-px flex-1 mx-2 transition-colors ${position > i ? 'bg-primary' : 'bg-divider'}`} />
                     )}
                   </div>
                 ))}
@@ -270,9 +320,23 @@ export default function BookingWizard() {
                   />
                 </label>
 
+                {form.slotId && step !== 3 && (
+                  <div className="sticky top-24 z-10 mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-primary/20 bg-background p-3 text-sm">
+                    <div>
+                      <p className="font-display font-bold">{form.dayLabel} · {form.timeLabel} {PACIFIC_TIME_LABEL}</p>
+                      <p className="text-muted">{form.format || 'Choose a session format below'}{form.grade && ` · Grade ${form.grade}`}</p>
+                    </div>
+                    {step === 4 && (
+                      <button type="button" disabled={status === 'sending'} onClick={() => changeStep(3)} className="min-h-11 shrink-0 font-semibold text-primary underline underline-offset-4 disabled:opacity-50">
+                        Change time
+                      </button>
+                    )}
+                  </div>
+                )}
+
                 {step === 1 && (
                   <div>
-                    <Editable id="booking.steps.0.heading" as="h3" contentPath="booking.steps.0.heading" label="Booking Step 1 Heading" className="font-display font-bold text-xl text-ink mb-1">
+                    <Editable id="booking.steps.0.heading" as="h3" tabIndex={-1} contentPath="booking.steps.0.heading" label="Booking Step 1 Heading" className="font-display font-bold text-xl text-ink mb-1">
                       {bookingSteps[0].heading}
                     </Editable>
                     <Editable id="booking.steps.0.sub" as="p" contentPath="booking.steps.0.sub" label="Booking Step 1 Subtext" className="text-muted text-sm mb-6">
@@ -298,7 +362,7 @@ export default function BookingWizard() {
 
                 {step === 2 && (
                   <div>
-                    <Editable id="booking.steps.1.heading" as="h3" contentPath="booking.steps.1.heading" label="Booking Step 2 Heading" className="font-display font-bold text-xl text-ink mb-1">
+                    <Editable id="booking.steps.1.heading" as="h3" tabIndex={-1} contentPath="booking.steps.1.heading" label="Booking Step 2 Heading" className="font-display font-bold text-xl text-ink mb-1">
                       {bookingSteps[1].heading}
                     </Editable>
                     <Editable id="booking.steps.1.sub" as="p" contentPath="booking.steps.1.sub" label="Booking Step 2 Subtext" className="text-muted text-sm mb-6">
@@ -333,24 +397,38 @@ export default function BookingWizard() {
 
                 {step === 3 && (
                   <div>
-                    <Editable id="booking.steps.2.heading" as="h3" contentPath="booking.steps.2.heading" label="Booking Step 3 Heading" className="font-display font-bold text-xl text-ink mb-1">
+                    <Editable id="booking.steps.2.heading" as="h3" tabIndex={-1} contentPath="booking.steps.2.heading" label="Booking Step 3 Heading" className="font-display font-bold text-xl text-ink mb-1">
                       {bookingSteps[2].heading}
                     </Editable>
                     <Editable id="booking.steps.2.sub" as="p" contentPath="booking.steps.2.sub" label="Booking Step 3 Subtext" className="text-muted text-sm mb-6">
                       {g(bookingSteps[2].sub)}
                     </Editable>
 
-                    <MonthCalendar
-                      month={month}
-                      today={bounds.today}
-                      minMonth={bounds.minMonth}
-                      maxMonth={bounds.maxMonth}
-                      dayStatus={dayStatus}
-                      selectedDate={form.dateISO}
-                      onSelectDate={selectDate}
-                      onMonthChange={setMonth}
-                      loading={monthLoading}
-                    />
+                    {status === 'error' && errorKind === 'conflict' && (
+                      <div role="alert" className="mb-4 rounded-xl border border-accent/40 bg-accent/10 p-3 text-sm text-ink">
+                        {errorMessage} Your contact details are still saved in this form.
+                      </div>
+                    )}
+                    {calendarError ? (
+                      <p role="status" className="text-sm text-muted">
+                        The calendar is temporarily unavailable.{' '}
+                        <button type="button" onClick={() => setRefresh((current) => current + 1)} className="font-semibold text-primary underline">Try again</button>
+                        {' '}or <Link to="/contact" className="font-semibold text-primary underline">contact Aidenn</Link>.
+                      </p>
+                    ) : (
+                      <MonthCalendar
+                        month={month}
+                        today={bounds.today}
+                        minMonth={bounds.minMonth}
+                        maxMonth={bounds.maxMonth}
+                        dayStatus={dayStatus}
+                        selectedDate={form.dateISO}
+                        onSelectDate={selectDate}
+                        onMonthChange={setMonth}
+                        loading={monthLoading}
+                      />
+                    )}
+                    <p className="mt-2 text-xs text-muted">All times are in {PACIFIC_TIME_LABEL}.</p>
 
                     {form.dateISO && (
                       <div className="mt-6">
@@ -362,6 +440,11 @@ export default function BookingWizard() {
                             <Loader2 className="h-4 w-4 animate-spin" />
                             <Editable id="booking.loadingTimesText" as="span" contentPath="booking.loadingTimesText" label="Loading Times Text">{b.loadingTimesText}</Editable>
                           </div>
+                        ) : slotsError ? (
+                          <p role="status" className="text-sm text-muted">
+                            Couldn’t load times.{' '}
+                            <button type="button" onClick={() => setRefresh((current) => current + 1)} className="font-semibold text-primary underline">Try again</button>.
+                          </p>
                         ) : slots.length === 0 ? (
                           <Editable id="booking.noSlotsText" as="p" contentPath="booking.noSlotsText" label="No Slots Text" className="text-muted text-sm bg-background border border-divider rounded-2xl p-4">
                             {b.noSlotsText}
@@ -390,7 +473,7 @@ export default function BookingWizard() {
 
                 {step === 4 && (
                   <div>
-                    <Editable id="booking.steps.3.heading" as="h3" contentPath="booking.steps.3.heading" label="Booking Step 4 Heading" className="font-display font-bold text-xl text-ink mb-1">
+                    <Editable id="booking.steps.3.heading" as="h3" tabIndex={-1} contentPath="booking.steps.3.heading" label="Booking Step 4 Heading" className="font-display font-bold text-xl text-ink mb-1">
                       {bookingSteps[3].heading}
                     </Editable>
                     <Editable id="booking.steps.3.sub" as="p" contentPath="booking.steps.3.sub" label="Booking Step 4 Subtext" className="text-muted text-sm mb-6">
@@ -428,7 +511,7 @@ export default function BookingWizard() {
                   </div>
                 )}
 
-                {status === 'error' && (
+                {status === 'error' && errorKind !== 'conflict' && (
                   <div role="alert" className="mt-6 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                     <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                     <p>{errorMessage}</p>
@@ -438,24 +521,29 @@ export default function BookingWizard() {
                 <div className="mt-8 flex items-center justify-between">
                   <button
                     type="button"
-                    disabled={status === 'sending'}
-                    onClick={() => { setStatus('idle'); setStep((s) => Math.max(1, s - 1)) }}
-                    className={`inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink transition disabled:opacity-40 ${step === 1 ? 'invisible' : ''}`}
+                    disabled={position === 0 || status === 'sending'}
+                    onClick={() => changeStep(order[position - 1])}
+                    className={`inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink transition disabled:opacity-40 ${position === 0 ? 'invisible' : ''}`}
                   >
                     <ChevronLeft className="h-4 w-4" /> {b.buttonLabels.back}
                   </button>
 
                   {step < 4 ? (
                     <button
+                      key="continue"
                       type="button"
                       disabled={!canNext}
-                      onClick={() => { setStatus('idle'); setStep((s) => Math.min(4, s + 1)) }}
+                      onClick={(event) => {
+                        event.preventDefault()
+                        changeStep(step === 3 && form.grade && form.format ? 4 : order[position + 1])
+                      }}
                       className="magnetic-btn inline-flex items-center gap-2 bg-primary text-white font-semibold px-6 py-3 rounded-full disabled:opacity-40 disabled:pointer-events-none"
                     >
                       {b.buttonLabels.continueLabel} <ChevronRight className="h-4 w-4" />
                     </button>
                   ) : (
                     <button
+                      key="submit"
                       type="submit"
                       disabled={status === 'sending'}
                       className="magnetic-btn inline-flex items-center gap-2 bg-primary text-white font-semibold px-6 py-3 rounded-full disabled:opacity-60 disabled:pointer-events-none"
@@ -484,7 +572,7 @@ export default function BookingWizard() {
           border: 1px solid #E3E1DA;
           border-radius: 1rem;
           padding: 0.75rem 1rem;
-          font-size: 0.9rem;
+          font-size: 1rem;
           background: #F9F9F7;
           transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }

@@ -6,6 +6,8 @@ import { siteAnswers } from '../lib/siteAnswers.js'
 
 const suggestions = [
   ['price', 'Is tutoring free?'],
+  ['openings', 'Any open sessions?'],
+  ['preparation', 'What should I bring?'],
   ['booking', 'How do I book?'],
   ['grades', 'Which grades do you serve?'],
 ]
