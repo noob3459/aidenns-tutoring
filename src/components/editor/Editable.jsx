@@ -24,6 +24,14 @@ export default function Editable({
 }) {
   const editor = useEditorSelection()
   const { config } = useSiteConfig()
+  if (kind === 'image' && rest.src) {
+    try {
+      const imageUrl = new URL(rest.src, window.location.origin)
+      if (imageUrl.origin !== window.location.origin) delete rest.src
+    } catch {
+      delete rest.src
+    }
+  }
 
   if (!editor) {
     return (

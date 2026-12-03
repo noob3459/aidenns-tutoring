@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import {
   Phone, Mail, MapPin, ShieldCheck, Gift, Video, Calendar,
@@ -26,7 +27,7 @@ export default function BookingWizard() {
   const [serverErrorMessage, setServerErrorMessage] = useState('')
   const [form, setForm] = useState({
     grade: '', format: '', dateISO: '', dayLabel: '', slotId: '', timeLabel: '',
-    parentName: '', studentName: '', email: '', phone: '', notes: '',
+    parentName: '', studentName: '', adultConfirmed: false, email: '', phone: '', notes: '',
     website: '', // honeypot — must stay empty
   })
 
@@ -73,6 +74,7 @@ export default function BookingWizard() {
 
   const onSubmit = async (e) => {
     e.preventDefault()
+    if (step !== 4 || !form.adultConfirmed || status === 'sending') return
     setStatus('sending')
     setErrorKind(null)
     setServerErrorMessage('')
@@ -92,6 +94,7 @@ export default function BookingWizard() {
           slotId: form.slotId,
           parentName: form.parentName,
           studentName: form.studentName,
+          adultConfirmed: form.adultConfirmed,
           email: form.email,
           phone: form.phone,
           notes: form.notes,
@@ -220,7 +223,7 @@ export default function BookingWizard() {
                 </Editable>
                 <a
                   href={`mailto:${contact.donateEmail}?subject=I%27d%20like%20to%20donate`}
-                  className="magnetic-btn shrink-0 inline-flex items-center gap-2 bg-accent text-white font-semibold px-5 py-2.5 rounded-full text-sm whitespace-nowrap"
+                  className="magnetic-btn shrink-0 inline-flex items-center gap-2 bg-accent text-deep font-semibold px-5 py-2.5 rounded-full text-sm whitespace-nowrap"
                 >
                   <Gift className="h-4 w-4" />
                   <Editable id="booking.confirmation.donateButtonLabel" as="span" contentPath="booking.confirmation.donateButtonLabel" label="Confirmation Donate Button">
@@ -280,6 +283,7 @@ export default function BookingWizard() {
                         <button
                           type="button"
                           key={g}
+                          aria-pressed={form.grade === g}
                           onClick={() => update('grade', g)}
                           className={`h-14 rounded-2xl font-display font-bold text-lg transition-all ${
                             form.grade === g ? 'bg-primary text-white shadow-lg shadow-primary/30 scale-105' : 'bg-background border border-divider text-ink hover:border-primary/40'
@@ -307,6 +311,7 @@ export default function BookingWizard() {
                           <button
                             type="button"
                             key={label}
+                            aria-pressed={form.format === label}
                             onClick={() => update('format', label)}
                             className={`text-left rounded-3xl border p-6 transition-all ${
                               form.format === label ? 'border-primary bg-primary/5 shadow-md' : 'border-divider hover:border-primary/40'
@@ -367,6 +372,7 @@ export default function BookingWizard() {
                               <button
                                 type="button"
                                 key={s.id}
+                                aria-pressed={form.slotId === s.id}
                                 onClick={() => setForm((prev) => ({ ...prev, slotId: s.id, timeLabel: s.time }))}
                                 className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-medium transition-all ${
                                   form.slotId === s.id ? 'bg-primary text-white shadow-md shadow-primary/30' : 'bg-background border border-divider text-ink hover:border-primary/40'
@@ -392,28 +398,38 @@ export default function BookingWizard() {
                     </Editable>
                     <div className="grid sm:grid-cols-2 gap-4">
                       <Field label={<Editable id="booking.fieldLabels.parentName" as="span" contentPath="booking.fieldLabels.parentName" label="Parent Name Field Label">{b.fieldLabels.parentName}</Editable>}>
-                        <input required value={form.parentName} onChange={(e) => update('parentName', e.target.value)} className="wizard-input" placeholder="Jamie Rivera" />
+                        <input required autoComplete="name" maxLength={120} value={form.parentName} onChange={(e) => update('parentName', e.target.value)} className="wizard-input" placeholder="Jamie Rivera" />
                       </Field>
-                      <Field label={<Editable id="booking.fieldLabels.studentName" as="span" contentPath="booking.fieldLabels.studentName" label="Student Name Field Label">{b.fieldLabels.studentName}</Editable>}>
-                        <input required value={form.studentName} onChange={(e) => update('studentName', e.target.value)} className="wizard-input" placeholder="Sam" />
+                      <Field label={<Editable id="booking.fieldLabels.studentName" as="span" contentPath="booking.fieldLabels.studentName" label="Student Name Field Label">{b.fieldLabels.studentName} (optional)</Editable>}>
+                        <input autoComplete="off" maxLength={120} value={form.studentName} onChange={(e) => update('studentName', e.target.value)} className="wizard-input" placeholder="Sam" />
                       </Field>
                       <Field label={<Editable id="booking.fieldLabels.email" as="span" contentPath="booking.fieldLabels.email" label="Email Field Label">{b.fieldLabels.email}</Editable>}>
-                        <input required type="email" value={form.email} onChange={(e) => update('email', e.target.value)} className="wizard-input" placeholder="jamie@email.com" />
+                        <input required type="email" autoComplete="email" value={form.email} onChange={(e) => update('email', e.target.value)} className="wizard-input" placeholder="jamie@email.com" />
                       </Field>
                       <Field label={<Editable id="booking.fieldLabels.phone" as="span" contentPath="booking.fieldLabels.phone" label="Phone Field Label">{b.fieldLabels.phone}</Editable>}>
-                        <input required type="tel" value={form.phone} onChange={(e) => update('phone', e.target.value)} className="wizard-input" placeholder="(555) 000-0000" />
+                        <input required type="tel" autoComplete="tel" value={form.phone} onChange={(e) => update('phone', e.target.value)} className="wizard-input" placeholder="(555) 000-0000" />
                       </Field>
                     </div>
                     <div className="mt-4">
                       <Field label={<Editable id="booking.fieldLabels.notes" as="span" contentPath="booking.fieldLabels.notes" label="Notes Field Label">{b.fieldLabels.notes}</Editable>}>
-                        <textarea rows={3} value={form.notes} onChange={(e) => update('notes', e.target.value)} className="wizard-input resize-none" placeholder="e.g. struggling with fractions, needs a patient pace..." />
+                        <textarea rows={3} maxLength={1000} aria-describedby="booking-privacy-note" value={form.notes} onChange={(e) => update('notes', e.target.value)} className="wizard-input resize-none" placeholder="e.g. struggling with fractions, needs a patient pace..." />
                       </Field>
                     </div>
+                    <p id="booking-privacy-note" className="mt-4 text-sm text-muted">
+                      Enter your own contact details. If you include a student name, use only a first name or nickname.
+                      Keep notes about the math topic and leave out school names, addresses, and medical information.
+                      See our <Link to="/privacy" className="text-primary underline">Privacy Policy</Link>.
+                    </p>
+                    <label className="mt-4 flex min-h-11 items-start gap-3 text-sm text-ink">
+                      <input type="checkbox" required checked={form.adultConfirmed} onChange={(e) => update('adultConfirmed', e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-primary" />
+                      <span>I am at least 18 and am the student’s parent or legal guardian. I agree to the booking terms.</span>
+                    </label>
+                    <Link to="/terms" className="text-sm text-primary underline">Terms and Conditions</Link>
                   </div>
                 )}
 
                 {status === 'error' && (
-                  <div className="mt-6 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  <div role="alert" className="mt-6 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                     <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                     <p>{errorMessage}</p>
                   </div>

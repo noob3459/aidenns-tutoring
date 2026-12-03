@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { Menu, X, ArrowUpRight } from 'lucide-react'
 import { useSiteConfig } from '../context/SiteConfigContext.jsx'
@@ -12,6 +12,17 @@ export default function Navbar() {
   const { config } = useSiteConfig()
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
+  const openMenu = useRef(null)
+  const closeMenu = useRef(null)
+
+  useEffect(() => {
+    if (open) closeMenu.current?.focus()
+  }, [open])
+
+  function dismissMenu() {
+    setOpen(false)
+    openMenu.current?.focus()
+  }
   const navLinks = config.navbar.navLinks.map((link, i) => ({ label: link.label, href: NAV_HREFS[i] }))
 
   useEffect(() => {
@@ -79,9 +90,13 @@ export default function Navbar() {
           </Link>
 
           <button
+            ref={openMenu}
+            type="button"
             onClick={() => setOpen(true)}
             className="lg:hidden p-2 rounded-full text-white hover:bg-white/10 transition-colors"
-            aria-label="Open menu"
+            aria-label="Open navigation menu"
+            aria-expanded={open}
+            aria-controls="mobile-navigation"
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -89,13 +104,18 @@ export default function Navbar() {
       </nav>
 
       <div
+        id="mobile-navigation"
+        inert={!open}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') dismissMenu()
+        }}
         className={`fixed inset-0 z-[60] transition-all duration-500 lg:hidden ${
           open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       >
-        <div className="absolute inset-0 bg-deep/90 backdrop-blur-2xl" onClick={() => setOpen(false)} />
+        <div className="absolute inset-0 bg-deep/90 backdrop-blur-2xl" onClick={dismissMenu} />
         <div
-          className={`absolute top-0 left-0 right-0 bg-background rounded-b-5xl px-6 pt-8 pb-12 transition-transform duration-500 ${
+          className={`absolute top-0 left-0 right-0 max-h-[100dvh] overflow-y-auto bg-background rounded-b-5xl px-6 pt-8 pb-12 transition-transform duration-500 ${
             open ? 'translate-y-0' : '-translate-y-full'
           }`}
         >
@@ -111,7 +131,7 @@ export default function Navbar() {
                 {config.navbar.brandText}
               </Editable>
             </span>
-            <button onClick={() => setOpen(false)} className="p-2 rounded-full bg-divider/40">
+            <button ref={closeMenu} type="button" aria-label="Close navigation menu" onClick={dismissMenu} className="min-h-11 min-w-11 p-2 rounded-full bg-divider/40">
               <X className="h-5 w-5" />
             </button>
           </div>

@@ -9,16 +9,7 @@ import CustomBlocks from '../components/editor/CustomBlocks.jsx'
 import { runAnimationPreset } from '../lib/animationPresets.js'
 import { fillGradeTemplate } from '../lib/grades.js'
 
-// Alt text stays static (not text-editable in v1) — the image itself is
-// now config-driven (approach.protocolSteps.N.imageUrl, editable via the
-// Visual Editor's image upload), so an admin-replaced photo may leave a
-// stale alt description until it's updated by hand.
-const PROTOCOL_ALT = [
-  'Parent filling out a form with a notebook',
-  'Notebook with math equations and a pencil',
-  'Student and tutor working together',
-]
-
+// These images decorate the steps. The nearby text explains each step.
 const TRUST_ICONS = [Star, TrendingUp, ShieldCheck]
 
 function Protocol() {
@@ -54,7 +45,6 @@ function Protocol() {
     <section ref={containerRef} className="relative px-4 sm:px-6 py-12">
       <div className="space-y-8">
         {steps.map((step, idx) => {
-          const alt = PROTOCOL_ALT[idx]
           const num = String(idx + 1).padStart(2, '0')
           return (
             <article
@@ -106,7 +96,7 @@ function Protocol() {
                   <Editable
                     id={`approach.protocolSteps.${idx}.imageUrl`} kind="image" as="img" contentPath={`approach.protocolSteps.${idx}.imageUrl`}
                     label={`Protocol Step ${idx + 1} Image`}
-                    src={step.imageUrl} alt={alt} loading="lazy" className="absolute inset-0 w-full h-full object-cover"
+                    src={step.imageUrl} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-deep/60 via-transparent to-deep/15" />
                   <div className="absolute top-5 left-5 flex items-center gap-2 bg-white/90 backdrop-blur-sm rounded-full pl-3 pr-4 py-1.5 shadow-lg">
@@ -161,7 +151,7 @@ function TrustSignals() {
           </Editable>
         </div>
 
-        <div data-editor-id="approach.trustSignals.badges" data-editor-kind="section" data-editor-label="Trust Badges (Animation)" className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
+        <div data-editor-id="approach.trustSignals.badges" data-editor-kind="section" data-editor-label="Trust Badges (Animation)" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-10">
           {badges.map((badge, i) => {
             const Icon = TRUST_ICONS[i]
             return (

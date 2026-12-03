@@ -1,3 +1,4 @@
+import ScrollSequence from './ScrollSequence.jsx'
 import Editable from './editor/Editable.jsx'
 import { useSiteConfig } from '../context/SiteConfigContext.jsx'
 import { fillGradeTemplate } from '../lib/grades.js'
@@ -11,14 +12,18 @@ export default function PageHeader({ eyebrow, heading1, heading2, sub, idPrefix 
   const g = (text) => fillGradeTemplate(text, config.booking.minGrade, config.booking.maxGrade)
 
   return (
-    <div className="relative pt-40 sm:pt-48 pb-16 sm:pb-24 px-6 sm:px-10 lg:px-16 overflow-hidden">
+    <div className="relative page-heading-shell overflow-hidden">
       <div className="absolute inset-0 grid-bg opacity-40 pointer-events-none" />
       <div className="absolute -top-24 left-1/2 -translate-x-1/2 h-64 w-[40rem] rounded-full bg-primary/10 blur-3xl pointer-events-none" />
+      <div className="page-header-sequence" aria-hidden="true">
+        <img src="/images/scroll-sequence/still.webp" alt="" width="480" height="320" />
+        <ScrollSequence startInView />
+      </div>
       <div className="relative max-w-4xl mx-auto text-center">
         <Editable id={`${idPrefix}.eyebrow`} as="span" contentPath={`${idPrefix}.eyebrow`} label="Page Eyebrow" className="font-mono text-xs uppercase tracking-[0.25em] text-primary-dark">
           {g(eyebrow)}
         </Editable>
-        <h1 className="font-display font-extrabold text-4xl sm:text-6xl md:text-7xl text-ink mt-4 leading-[1.05] tracking-tight">
+        <h1 className="page-heading font-display font-extrabold text-ink mt-4 leading-[1.05] tracking-tight">
           <Editable id={`${idPrefix}.heading1`} as="span" contentPath={`${idPrefix}.heading1`} label="Page Heading (Line 1)">
             {g(heading1)}
           </Editable>

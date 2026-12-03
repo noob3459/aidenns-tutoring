@@ -54,10 +54,10 @@ export default function MonthCalendar({
   }
 
   const isInteractive = (dateISO, status) =>
-    dateISO >= today && (allowSelectAnyStatus ? status !== 'past' : status === 'available')
+    dateISO >= today && (allowSelectAnyStatus ? status !== 'past' : status === 'available' || status === 'selected')
 
   const cellClasses = (status, isToday, interactive) => {
-    const base = 'relative flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-xl text-sm font-medium transition-all duration-200'
+    const base = 'relative flex h-10 w-full max-w-11 sm:h-11 items-center justify-center rounded-xl text-sm font-medium transition-all duration-200'
     const clickable = interactive ? 'cursor-pointer hover:border-accent hover:bg-accent/5' : 'cursor-not-allowed'
     switch (status) {
       case 'selected':

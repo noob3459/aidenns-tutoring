@@ -178,6 +178,9 @@ function actionLinksText(bookingId, role, actions) {
   return actions.map(({ action, label }) => `${label}: ${SITE_URL}/manage-booking?token=${encodeURIComponent(token)}&action=${action}`)
 }
 
+// Booking messages are transactional. Keep promotions out of these templates.
+// A separate marketing sender would require an opt-out mechanism, suppression
+// handling, and the program's valid postal address.
 async function send({ to, bcc, replyTo, subject, text, html }) {
   const payload = { from: MAIL_FROM, to, replyTo, subject, text, html }
   if (bcc && bcc.length) payload.bcc = bcc

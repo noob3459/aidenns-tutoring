@@ -1,6 +1,6 @@
-import { StrictMode } from 'react'
+import { StrictMode, useLayoutEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { SiteConfigProvider } from './context/SiteConfigContext.jsx'
@@ -20,10 +20,21 @@ import './index.css'
 
 gsap.registerPlugin(ScrollTrigger)
 
+function RouteScrollReset() {
+  const { key, hash } = useLocation()
+
+  useLayoutEffect(() => {
+    if (!hash) window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [key, hash])
+
+  return null
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <SiteConfigProvider>
       <BrowserRouter>
+        <RouteScrollReset />
         <Routes>
           <Route element={<Layout />}>
             <Route path="/" element={<Home />} />

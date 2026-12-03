@@ -25,20 +25,20 @@ export default function Contact() {
         <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-5">
           {cards.map(({ Icon, label, contentPath, value, href }, i) => {
             const inner = (
-              <div className="bg-white border border-divider rounded-4xl p-7 h-full hover:border-primary/40 transition-colors shadow-sm">
+              <div className="bg-white border border-divider rounded-3xl p-5 lg:p-7 h-full hover:border-primary/40 transition-colors shadow-sm">
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 mb-4">
                   <Icon className="h-5 w-5 text-primary" strokeWidth={2} />
                 </span>
                 <Editable id={contentPath} as="p" contentPath={contentPath} label={`Contact Card ${i + 1} Label`} className="font-mono text-[10px] uppercase tracking-widest text-muted mb-1">
                   {label}
                 </Editable>
-                <p className="font-display font-semibold text-lg text-ink">{value}</p>
+                <p className="font-display font-semibold text-[clamp(1rem,2vw,1.125rem)] text-ink [overflow-wrap:anywhere]">{value}</p>
               </div>
             )
             return href ? (
-              <a key={i} href={href} className="block">{inner}</a>
+              <a key={i} href={href} className="block min-w-0">{inner}</a>
             ) : (
-              <div key={i}>{inner}</div>
+              <div key={i} className="min-w-0">{inner}</div>
             )
           })}
         </div>

@@ -52,8 +52,12 @@ export function validateBooking(body) {
   if (!isNonEmptyString(body.parentName, 120)) errors.push('Parent/guardian name is required.')
   else clean.parent_name = body.parentName.trim().slice(0, 120)
 
-  if (!isNonEmptyString(body.studentName, 120)) errors.push("Student's name is required.")
-  else clean.student_name = body.studentName.trim().slice(0, 120)
+  if (body.adultConfirmed !== true) errors.push('A parent or legal guardian age 18 or older must submit the request.')
+
+  if (body.studentName && !isNonEmptyString(body.studentName, 120)) {
+    errors.push('Enter only a student first name or nickname, or leave it blank.')
+  }
+  clean.student_name = isNonEmptyString(body.studentName, 120) ? body.studentName.trim() : 'your student'
 
   if (!isEmail(body.email)) errors.push('A valid email address is required.')
   else clean.email = body.email.trim().toLowerCase().slice(0, 200)

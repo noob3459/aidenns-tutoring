@@ -31,7 +31,7 @@ function WhyDonate() {
   return (
     <section ref={ref} className="relative px-6 sm:px-10 lg:px-16 pb-16">
       <div className="max-w-5xl mx-auto">
-        <div data-editor-id="donate.reasons" data-editor-kind="section" data-editor-label="Why Donate (Animation)" className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <div data-editor-id="donate.reasons" data-editor-kind="section" data-editor-label="Why Donate (Animation)" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {reasons.map((r, i) => {
             const Icon = REASON_ICONS[i]
             return (

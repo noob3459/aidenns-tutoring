@@ -167,3 +167,9 @@ vercel dev            # front-end + working /api/book, needs .env filled in and 
 npm run build          # production build check
 npx oxlint src api      # lint check
 ```
+
+## Tutoring Q&A
+
+Set `NVIDIA_API_KEY` as a server-side environment variable in Vercel, then redeploy. For local API testing, set it in an ignored `.env.local` and run the site with `vercel dev`. The static build supports the suggested questions, but typed questions require the `/api/site-chat` server route. Avoid adding a `VITE_` prefix, which would expose the value to browsers.
+
+NVIDIA classifies typed questions into a fixed list of site topics. The browser displays the corresponding site answer and link. The widget sends a question only when an adult chooses Ask. Suggested questions are answered locally.

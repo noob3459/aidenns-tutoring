@@ -93,7 +93,7 @@ function Credentials() {
   return (
     <section ref={ref} className="relative py-16 sm:py-20 px-6 sm:px-10 lg:px-16">
       <div className="max-w-5xl mx-auto">
-        <div data-editor-id="about.credentials" data-editor-kind="section" data-editor-label="Credentials Grid (Animation)" className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-12">
+        <div data-editor-id="about.credentials" data-editor-kind="section" data-editor-label="Credentials Grid (Animation)" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-12">
           {credentials.map((c, i) => {
             const Icon = CREDENTIAL_ICONS[i]
             return (
