@@ -1,4 +1,4 @@
-import ScrollSequence from './ScrollSequence.jsx'
+import ScrollArtwork from './ScrollArtwork.jsx'
 import Editable from './editor/Editable.jsx'
 import { useSiteConfig } from '../context/SiteConfigContext.jsx'
 import { fillGradeTemplate } from '../lib/grades.js'
@@ -16,8 +16,7 @@ export default function PageHeader({ eyebrow, heading1, heading2, sub, idPrefix 
       <div className="absolute inset-0 grid-bg opacity-40 pointer-events-none" />
       <div className="absolute -top-24 left-1/2 -translate-x-1/2 h-64 w-[40rem] rounded-full bg-primary/10 blur-3xl pointer-events-none" />
       <div className="page-header-sequence" aria-hidden="true">
-        <img src="/images/scroll-sequence/still.webp" alt="" width="480" height="320" />
-        <ScrollSequence startInView />
+        <ScrollArtwork startInView />
       </div>
       <div className="relative max-w-4xl mx-auto text-center">
         <Editable id={`${idPrefix}.eyebrow`} as="span" contentPath={`${idPrefix}.eyebrow`} label="Page Eyebrow" className="font-mono text-xs uppercase tracking-[0.25em] text-primary-dark">

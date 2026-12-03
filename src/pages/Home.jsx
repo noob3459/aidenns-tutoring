@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ArrowRight, ArrowUpRight, Phone } from 'lucide-react'
+import { useEditorSelection } from '../context/EditorSelectionContext.jsx'
 import { useSiteConfig } from '../context/SiteConfigContext.jsx'
 import Editable from '../components/editor/Editable.jsx'
 import CustomBlocks from '../components/editor/CustomBlocks.jsx'
@@ -11,10 +12,14 @@ import { fillGradeTemplate } from '../lib/grades.js'
 import GradeShuffler from '../components/GradeShuffler.jsx'
 import MathRain from '../components/MathRain.jsx'
 import SchedulerDemo from '../components/SchedulerDemo.jsx'
-import ScrollSequence from '../components/ScrollSequence.jsx'
+import ScrollArtwork from '../components/ScrollArtwork.jsx'
 import DonateBanner from '../components/DonateBanner.jsx'
 
-const FEATURE_DEMO_COMPONENTS = [GradeShuffler, MathRain, SchedulerDemo]
+const FEATURE_DEMOS = [
+  { Demo: GradeShuffler, to: '/services', label: 'Explore math help' },
+  { Demo: MathRain, to: '/approach', label: 'See the tutoring approach' },
+  { Demo: SchedulerDemo, to: '/booking', label: 'Book a free session' },
+]
 
 /* ---------------- Hero ---------------- */
 function Hero() {
@@ -65,16 +70,14 @@ function Hero() {
         </div>
 
         <div className="home-hero__visual">
-          <Editable
-            id="home.hero.imageUrl" kind="image" as="img" contentPath="home.hero.imageUrl" label="Hero Artwork"
-            src={config.hero.imageUrl}
-            alt="Handwritten math exercises and a coordinate graph on graph paper"
-            width="1536" height="1024" fetchPriority="high"
-            className="home-hero__image"
-          />
-          {config.hero.imageUrl === '/images/hero-image-v2.png' && (
-            <ScrollSequence className="home-hero__image" startInView />
-          )}
+          <ScrollArtwork className="home-hero__image" startInView>
+            <Editable
+              id="home.hero.imageUrl" kind="image" as="img" contentPath="home.hero.imageUrl" label="Hero Artwork"
+              src={config.hero.imageUrl}
+              alt="Handwritten math exercises and a coordinate graph on graph paper"
+              width="1536" height="1024" fetchPriority="high"
+            />
+          </ScrollArtwork>
           <div className="home-hero__price">
             <Editable id="home.hero.pillPrefix" as="span" contentPath="hero.pillPrefix" label="Hero Price" className="home-hero__amount font-serif">
               {config.hero.pillPrefix}
@@ -100,6 +103,7 @@ function Hero() {
 function Features() {
   const sectionRef = useRef(null)
   const { config } = useSiteConfig()
+  const editor = useEditorSelection()
   const cards = config.home.featureCards
   const fs = config.home.featuresSection
   const g = (text) => fillGradeTemplate(text, config.booking.minGrade, config.booking.maxGrade)
@@ -141,7 +145,7 @@ function Features() {
 
         <div data-editor-id="home.features.cards" data-editor-kind="section" className="home-feature-list grid gap-6">
           {cards.map((card, idx) => {
-            const DemoComponent = FEATURE_DEMO_COMPONENTS[idx]
+            const feature = FEATURE_DEMOS[idx]
             return (
               <article
                 key={idx}
@@ -152,9 +156,8 @@ function Features() {
                   <Editable id={`home.featureCards.${idx}.eyebrow`} contentPath={`home.featureCards.${idx}.eyebrow`} label={`Feature Card ${idx + 1} Eyebrow`} as="span" className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted" deletableArrayPath="home.featureCards" deletableIndex={idx}>
                     {card.eyebrow}
                   </Editable>
-                  <ArrowUpRight className="h-5 w-5 text-ink/30 group-hover:text-primary group-hover:-translate-y-0.5 group-hover:translate-x-0.5 transition-all" strokeWidth={1.8} />
                 </div>
-                {DemoComponent && <DemoComponent />}
+                {feature && <feature.Demo />}
                 <div className="mt-6">
                   <Editable id={`home.featureCards.${idx}.heading`} contentPath={`home.featureCards.${idx}.heading`} label={`Feature Card ${idx + 1} Heading`} as="h3" className="font-display font-bold text-2xl text-ink leading-tight" deletableArrayPath="home.featureCards" deletableIndex={idx}>
                     {card.heading}
@@ -166,6 +169,11 @@ function Features() {
                     {card.text}
                   </Editable>
                 </div>
+                {feature && (
+                  <Link to={feature.to} className={`home-feature-link ${editor ? '' : 'home-feature-link--stretched'}`}>
+                    {feature.label} <ArrowUpRight size={17} aria-hidden="true" />
+                  </Link>
+                )}
               </article>
             )
           })}
@@ -190,8 +198,7 @@ function StatsStrip() {
   return (
     <section ref={trackRef} className="stats-track" aria-label="Tutoring at a glance">
       <div className="stats-stage">
-        <img className="stats-artwork" src="/images/scroll-sequence/still.webp" alt="" width="480" height="320" loading="lazy" />
-        <ScrollSequence className="stats-artwork" trackRef={trackRef} />
+        <ScrollArtwork className="stats-artwork" trackRef={trackRef} />
         <div className="stats-scrim" />
         <dl className="stats-metrics">
           {metrics.map(({ key, value }) => (

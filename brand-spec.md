@@ -14,6 +14,6 @@ The homepage draft uses the existing brand assets and navy, gold, and paper pale
 
 The draft puts the current homework-help message and booking link before the artwork on phones. The existing $0 price callout sits within the image frame and stays editable. The draft uses the supplied artwork in place of an image placeholder.
 
-The scroll-linked artwork is a 30-frame WebP sprite cropped from the original hero image. The shared footer uses the same sequence and an optimized still. A custom hero image set in the content editor remains a still.
+The hero, statistics panel, shared page headers, and footer use continuous scroll-linked transforms on the existing artwork. The photo stays still for visitors who prefer reduced motion.
 
 The Approach page uses the existing local math artwork, and the site serves typefaces locally with their SIL Open Font Licenses under `public/fonts/`. The repository documents where the original artwork came from, but does not establish its ownership or license. Keep a permission record for any replacement media and confirm public numerical claims against program records before production release.

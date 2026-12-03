@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useSiteConfig } from '../context/SiteConfigContext.jsx'
-import ScrollSequence from './ScrollSequence.jsx'
+import ScrollArtwork from './ScrollArtwork.jsx'
 import Editable from './editor/Editable.jsx'
 import { fillGradeTemplate } from '../lib/grades.js'
 
@@ -36,8 +36,7 @@ export default function Footer({ cookieTrigger, onOpenCookieSettings }) {
   return (
     <footer className="relative bg-deep text-white rounded-t-6xl mt-12 overflow-hidden">
       <div className="footer-sequence" aria-hidden="true">
-        <img src="/images/scroll-sequence/still.webp" alt="" width="480" height="320" loading="lazy" />
-        <ScrollSequence />
+        <ScrollArtwork />
       </div>
       <div className="absolute -top-32 left-1/2 -translate-x-1/2 h-64 w-[40rem] rounded-full bg-primary/20 blur-3xl" />
 
